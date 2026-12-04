@@ -1,0 +1,14 @@
+# Nixpacks configuration for deploying ieOriginalityScan from the repository root (Dokploy / Coolify / Railway)
+providers = []
+
+[phases.setup]
+nixPkgs = ["nodejs_22"]
+
+[phases.install]
+cmds = ["cd web && ONNXRUNTIME_NODE_INSTALL=skip PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci"]
+
+[phases.build]
+cmds = ["cd web && npm run build"]
+
+[start]
+cmd = "cd web && npx next start -p ${PORT:-3100} -H 0.0.0.0"

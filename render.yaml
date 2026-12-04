@@ -1,0 +1,85 @@
+# One-Click Render Blueprint for ieOriginalityScan + Private Ollama + Private SearXNG
+# Deploy on Render: Dashboard -> New + -> Blueprint -> Select https://github.com/ieenterprises/ieOriginalityScan
+
+services:
+  # 1. Public ieOriginalityScan Next.js Web Application
+  - type: web
+    name: ieoriginalityscan
+    runtime: node
+    plan: starter
+    rootDir: web
+    buildCommand: ONNXRUNTIME_NODE_INSTALL=skip PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci && npm run build
+    startCommand: npx next start -p $PORT
+    healthCheckPath: /api/config
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: AI_PROVIDER
+        value: ollama
+      # Match OLLAMA_MODEL to your ieoriginalityscan-ollama RAM tier:
+      #   standard (2 GB RAM) -> qwen2.5:1.5b
+      #   pro      (4 GB RAM) -> qwen2.5:3b (or phi4-mini)
+      #   pro plus (8 GB RAM) -> qwen2.5:7b
+      - key: OLLAMA_MODEL
+        value: qwen2.5:1.5b
+      - key: OLLAMA_BASE_URL
+        fromService:
+          type: pserv
+          name: ieoriginalityscan-ollama
+          property: hostport
+      - key: SEARXNG_URL
+        fromService:
+          type: pserv
+          name: ieoriginalityscan-searxng
+          property: hostport
+      - key: DUCKDUCKGO_ENABLED
+        value: "on"
+      - key: ENABLE_AI_LIKELIHOOD
+        value: "true"
+      - key: SEARCH_MAX_QUERIES
+        value: "12"
+      # Optional free-tier contact emails & keys (leave blank during Blueprint setup if not needed yet):
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: UNPAYWALL_EMAIL
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: JINA_API_KEY
+        sync: false
+      - key: CORE_API_KEY
+        sync: false
+      - key: GOOGLE_BOOKS_API_KEY
+        sync: false
+
+  # 2. Private Ollama AI Service (internal network only — never exposed publicly)
+  - type: pserv
+    name: ieoriginalityscan-ollama
+    runtime: docker
+    plan: standard
+    dockerfilePath: ./ollama/Dockerfile
+    dockerContext: ./ollama
+    disk:
+      name: ollama-models
+      mountPath: /root/.ollama
+      sizeGB: 10
+    envVars:
+      - key: PORT
+        value: "11434"
+      - key: OLLAMA_HOST
+        value: "0.0.0.0:11434"
+      - key: OLLAMA_MODEL
+        value: qwen2.5:1.5b
+
+  # 3. Private SearXNG Metasearch Service (internal network only — unlimited free web search)
+  - type: pserv
+    name: ieoriginalityscan-searxng
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./searxng/Dockerfile
+    dockerContext: ./searxng
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: SEARXNG_SECRET
+        generateValue: true

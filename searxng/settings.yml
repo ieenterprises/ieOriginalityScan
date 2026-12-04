@@ -1,0 +1,14 @@
+# SearXNG configuration for OriginCheck (JSON API enabled, internal rate-limiter off).
+# On Render, SEARXNG_SECRET overrides secret_key automatically at runtime.
+use_default_settings: true
+
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json
+
+server:
+  secret_key: "origincheck-local-dev-searxng-key"
+  limiter: false
+  image_proxy: false

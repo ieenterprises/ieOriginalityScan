@@ -519,7 +519,7 @@ test("Rewrite points to Settings when no AI provider is set, and Settings shows 
   await page.locator("#improveSetup").click();
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
   await expect(page.locator("#sPara")).toBeVisible(); // check options moved here
-  await expect(page.locator('[data-status="ANTHROPIC_API_KEY"]')).toHaveText(/Set|Not set/);
+  await expect(page.locator('[data-status="GATEWAY_API_KEY"]')).toHaveText(/Set|Not set/);
   await expect(page.locator("#settingsReadOnly")).toContainText("production mode"); // e2e runs next start
   await expect(page.locator("#saveSettings")).toBeDisabled();
 });

@@ -76,7 +76,7 @@ export interface Hybrid { status: Status; note?: string; near: PassageMatch[]; p
 const GROUP_KIND = { refs: "scholarly", web: "internet", books: "library", lists: "library" } as const;
 const GROUP_SERVICES: Record<SourceGroup, string> = {
   refs: "Crossref, OpenAlex, DOAJ, ERIC, Zenodo, PLOS, HAL, OpenAIRE, PubMed, Semantic Scholar, arXiv, CORE, Europe PMC, DataCite, OSF Preprints, INSPIRE-HEP, BASE and Unpaywall",
-  web: "Wikipedia, Wikibooks, Wikisource, Wikiversity, DuckDuckGo, SearXNG, Tavily and Jina",
+  web: "Wikipedia, Wikibooks, Wikisource, Wikiversity, DuckDuckGo, SearXNG, Tavily, Jina, GitHub and Stack Overflow",
   books: "Open Library, Internet Archive and Google Books",
   lists: "Project Gutenberg and PoetryDB",
 };

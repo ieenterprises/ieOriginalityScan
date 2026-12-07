@@ -3,6 +3,7 @@ export type SourceId =
   | "crossref" | "openalex" | "semanticscholar" | "arxiv" | "core" | "europepmc"
   | "doaj" | "eric" | "zenodo" | "plos" | "hal" | "openaire" | "base"
   | "openlibrary" | "archiveorg" | "gutendex" | "duckduckgo" | "searxng" | "tavily" | "brave" | "jina" | "google"
+  | "github" | "stackoverflow"
   | "datacite" | "pubmed" | "osf" | "inspire" | "googlebooks" | "poetrydb";
 
 /** One search hit, the same shape for every source. `text` is the fuller passage used for matching, when the API gives one. */

@@ -198,6 +198,18 @@ const FIX: Record<string, { ok: (url: string) => Response; empty: () => Response
     empty: () => json({ data: [] }),
     expect: { title: "J", text: "Jina page content." },
   },
+  github: {
+    ok: (u) => u.includes("api.github.com")
+      ? json({ items: [{ full_name: "darold/ora2pg", html_url: "https://github.com/darold/ora2pg", description: "Oracle to PostgreSQL migrator", default_branch: "master", owner: { login: "darold" } }] })
+      : text("Ora2Pg README full text."),
+    empty: () => json({ items: [] }),
+    expect: { title: "darold/ora2pg", url: "https://github.com/darold/ora2pg", authors: ["darold"], text: "Oracle to PostgreSQL migrator\n\nOra2Pg README full text." },
+  },
+  stackoverflow: {
+    ok: () => json({ items: [{ title: "How to <b>migrate</b> Oracle", body: "<p>Use Ora2Pg tool.</p>", link: "https://stackoverflow.com/q/1", creation_date: 1700000000, owner: { display_name: "Dev" } }] }),
+    empty: () => json({ items: [] }),
+    expect: { title: "How to migrate Oracle", url: "https://stackoverflow.com/q/1", authors: ["Dev"], text: "Use Ora2Pg tool." },
+  },
 };
 
 const signal = () => AbortSignal.timeout(2000);

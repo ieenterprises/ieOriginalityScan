@@ -3,7 +3,7 @@
 import "server-only";
 import { parseHTML } from "linkedom";
 import { config } from "../config";
-import { get, getJson, HttpError, stripTags } from "../http";
+import { get, getJson, getText, HttpError, stripTags } from "../http";
 import { readable } from "../readable";
 import { safeFetch } from "../safeFetch";
 import type { Adapter, NormalizedResult } from "./types";
@@ -193,5 +193,53 @@ export const google: Adapter = {
       title: h.title, snippet: h.snippet ?? "", url: h.link, authors: [], source: "google",
       text: (i === 0 ? await pageText(h.link) : undefined) ?? h.snippet,
     })));
+  },
+};
+
+/** GitHub: public repositories and their README documentation (keyless, 10 req/min). */
+export const github: Adapter = {
+  id: "github", label: "GitHub (repos & docs)", group: "web", missing: () => null, minIntervalMs: 1200, maxQueries: 4,
+  async search(query, { signal }) {
+    type Repo = { full_name: string; html_url: string; description?: string; default_branch?: string; owner?: { login?: string } };
+    const j = await getJson<{ items?: Repo[] }>(
+      `https://api.github.com/search/repositories?q=${enc(query)}&per_page=3`,
+      { signal, headers: { Accept: "application/vnd.github+json" } },
+    );
+    const hits = j.items ?? [];
+    return Promise.all(hits.map(async (r, i): Promise<NormalizedResult> => {
+      const desc = stripTags(r.description ?? "");
+      let readme: string | undefined;
+      if (i < 2) {
+        const branch = r.default_branch || "HEAD";
+        try { readme = (await getText(`https://raw.githubusercontent.com/${r.full_name}/${enc(branch)}/README.md`, { signal, timeoutMs: 6000 })).slice(0, 120_000) || undefined; }
+        catch { /* no README.md */ }
+      }
+      return {
+        title: r.full_name, snippet: desc || r.html_url, url: r.html_url,
+        authors: r.owner?.login ? [r.owner.login] : [], source: "github",
+        text: readme ? `${desc}\n\n${readme}`.trim() : desc || undefined,
+      };
+    }));
+  },
+};
+
+/** Stack Overflow: public Q&A, technical explanations and code examples (keyless). */
+export const stackoverflow: Adapter = {
+  id: "stackoverflow", label: "Stack Overflow", group: "web", missing: () => null, minIntervalMs: 500, maxQueries: 4,
+  async search(query, { signal }) {
+    type Item = { title?: string; body?: string; link?: string; creation_date?: number; owner?: { display_name?: string } };
+    const j = await getJson<{ items?: Item[] }>(
+      `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${enc(query)}&site=stackoverflow&pagesize=3&filter=withbody`,
+      { signal },
+    );
+    return (j.items ?? []).map((x): NormalizedResult => {
+      const body = stripTags(x.body);
+      return {
+        title: stripTags(x.title) || x.link || "Stack Overflow", snippet: body.slice(0, 300),
+        url: x.link, authors: x.owner?.display_name ? [stripTags(x.owner.display_name)] : [],
+        year: x.creation_date ? new Date(x.creation_date * 1000).getUTCFullYear() : undefined,
+        source: "stackoverflow", text: body || undefined,
+      };
+    });
   },
 };

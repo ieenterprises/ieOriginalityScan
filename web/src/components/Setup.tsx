@@ -108,9 +108,9 @@ interface SourcesProps {
 
 /** Searched automatically from short phrases of your document (each one is a Yes/No input). */
 const SEARCH: { id: Input; label: string; hint: string; icon: React.ReactNode }[] = [
-  { id: "web", label: "The internet", hint: "Wikipedia, DuckDuckGo, SearXNG and web search", icon: <Search size={16} /> },
-  { id: "refs", label: "Journals & publications", hint: "Crossref, OpenAlex, PubMed, arXiv, Semantic Scholar, CORE, Europe PMC, DataCite theses, OSF preprints, INSPIRE-HEP", icon: <Globe size={16} /> },
-  { id: "books", label: "Books", hint: "Inside millions of books (Open Library, Google Books)", icon: <BookOpen size={16} /> },
+  { id: "web", label: "The internet", hint: "Wikipedia, Wikibooks, Wikisource, Wikiversity, DuckDuckGo, SearXNG and web search", icon: <Search size={16} /> },
+  { id: "refs", label: "Journals & publications", hint: "Crossref, OpenAlex, DOAJ, ERIC, Zenodo, PLOS, HAL, OpenAIRE, PubMed, arXiv, Semantic Scholar, CORE, Europe PMC, DataCite, OSF, INSPIRE-HEP", icon: <Globe size={16} /> },
+  { id: "books", label: "Books", hint: "Inside millions of books (Open Library, Internet Archive, Google Books)", icon: <BookOpen size={16} /> },
   { id: "lists", label: "Free classic books & poems", hint: "Project Gutenberg and PoetryDB", icon: <Library size={16} /> },
 ];
 /** Sources you add yourself. */

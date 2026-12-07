@@ -201,3 +201,139 @@ export const europepmc: Adapter = {
     });
   },
 };
+
+/** DOAJ: Directory of Open Access Journals (20,000+ peer-reviewed OA journals, keyless). */
+export const doaj: Adapter = {
+  id: "doaj", label: "DOAJ (open-access journals)", group: "refs", missing: () => null, minIntervalMs: 300,
+  async search(query, { signal }) {
+    type B = { title?: string; abstract?: string; year?: string; author?: { name?: string }[]; identifier?: { id?: string; type?: string }[]; link?: { type?: string; url?: string }[] };
+    const j = await getJson<{ results?: { bibjson?: B }[] }>(`https://doaj.org/api/search/articles/${enc(`"${query}"`)}?pageSize=3`, { signal });
+    return (j.results ?? []).map(({ bibjson: b }): NormalizedResult => {
+      const abs = stripTags(b?.abstract);
+      const doi = doiOf(b?.identifier?.find((x) => x.type === "doi")?.id);
+      const oaUrl = b?.link?.find((l) => l.type === "fulltext")?.url ?? b?.link?.[0]?.url;
+      return {
+        title: stripTags(b?.title) || doi || "Untitled", snippet: snip(abs), doi, url: oaUrl ?? (doi ? `https://doi.org/${doi}` : undefined),
+        authors: (b?.author ?? []).map((a) => a.name ?? "").filter(Boolean), year: Number(b?.year) || undefined,
+        source: "doaj", text: abs || undefined, oaUrl,
+      };
+    });
+  },
+};
+
+/** ERIC: US Dept. of Education research papers, classroom reports and theses (keyless). */
+export const eric: Adapter = {
+  id: "eric", label: "ERIC (education)", group: "refs", missing: () => null, minIntervalMs: 300,
+  async search(query, { signal }) {
+    type D = { id: string; title?: string; author?: string[]; description?: string; publicationdateyear?: number; url?: string };
+    const j = await getJson<{ response?: { docs?: D[] } }>(`https://api.ies.ed.gov/eric/?search=${enc(`"${query}"`)}&rows=3&format=json`, { signal });
+    return (j.response?.docs ?? []).map((d): NormalizedResult => {
+      const abs = stripTags(d.description);
+      return {
+        title: stripTags(d.title) || d.id, snippet: snip(abs), url: d.url || `https://eric.ed.gov/?id=${enc(d.id)}`,
+        authors: d.author ?? [], year: d.publicationdateyear, source: "eric", text: abs || undefined,
+      };
+    });
+  },
+};
+
+/** Zenodo: CERN open-access repository of papers, preprints, reports and theses (keyless). */
+export const zenodo: Adapter = {
+  id: "zenodo", label: "Zenodo", group: "refs", missing: () => null, minIntervalMs: 350,
+  async search(query, { signal }) {
+    type H = { doi?: string; links?: { self_html?: string; html?: string }; metadata?: { title?: string; description?: string; publication_date?: string; creators?: { name?: string }[] } };
+    const j = await getJson<{ hits?: { hits?: H[] } }>(`https://zenodo.org/api/records?q=${enc(`"${query}"`)}&size=3`, { signal });
+    return (j.hits?.hits ?? []).map((h): NormalizedResult => {
+      const m = h.metadata ?? {};
+      const abs = stripTags(m.description);
+      const doi = doiOf(h.doi);
+      return {
+        title: stripTags(m.title) || doi || "Untitled", snippet: snip(abs), doi,
+        url: h.links?.self_html ?? h.links?.html ?? (doi ? `https://doi.org/${doi}` : undefined),
+        authors: (m.creators ?? []).map((c) => c.name ?? "").filter(Boolean),
+        year: Number(m.publication_date?.slice(0, 4)) || undefined, source: "zenodo", text: abs || undefined,
+      };
+    });
+  },
+};
+
+/** PLOS: Public Library of Science peer-reviewed open-access journals (keyless). */
+export const plos: Adapter = {
+  id: "plos", label: "PLOS", group: "refs", missing: () => null, minIntervalMs: 350,
+  async search(query, { signal }) {
+    type D = { id: string; title_display?: string; abstract?: string[]; author_display?: string[]; publication_date?: string };
+    const j = await getJson<{ response?: { docs?: D[] } }>(
+      `https://api.plos.org/search?q=everything:${enc(`"${query}"`)}&rows=3&wt=json&fl=id,title_display,abstract,author_display,publication_date`, { signal });
+    return (j.response?.docs ?? []).map((d): NormalizedResult => {
+      const abs = stripTags(d.abstract?.join(" "));
+      return {
+        title: stripTags(d.title_display) || d.id, snippet: snip(abs), doi: d.id,
+        url: `https://journals.plos.org/plosone/article?id=${enc(d.id)}`,
+        authors: d.author_display ?? [], year: Number(d.publication_date?.slice(0, 4)) || undefined,
+        source: "plos", text: abs || undefined, oaUrl: `https://journals.plos.org/plosone/article/file?id=${enc(d.id)}&type=printable`,
+      };
+    });
+  },
+};
+
+/** HAL: international open-access archive of scholarly articles and university theses (keyless). */
+export const hal: Adapter = {
+  id: "hal", label: "HAL (open archive)", group: "refs", missing: () => null, minIntervalMs: 300,
+  async search(query, { signal }) {
+    type D = { title_s?: string[]; abstract_s?: string[]; uri_s?: string; authFullName_s?: string[]; producedDateY_i?: number; doiId_s?: string; fileMain_s?: string };
+    const j = await getJson<{ response?: { docs?: D[] } }>(
+      `https://api.archives-ouvertes.fr/search/?q=${enc(`"${query}"`)}&rows=3&wt=json&fl=title_s,abstract_s,uri_s,authFullName_s,producedDateY_i,doiId_s,fileMain_s`, { signal });
+    return (j.response?.docs ?? []).map((d): NormalizedResult => {
+      const abs = stripTags(d.abstract_s?.[0]);
+      const doi = doiOf(d.doiId_s);
+      return {
+        title: stripTags(d.title_s?.[0]) || doi || "Untitled", snippet: snip(abs), doi, url: d.uri_s,
+        authors: d.authFullName_s ?? [], year: d.producedDateY_i, source: "hal", text: abs || undefined, oaUrl: d.fileMain_s,
+      };
+    });
+  },
+};
+
+const one = <T,>(v?: T | T[]) => (Array.isArray(v) ? v : v ? [v] : []);
+const textOf = (v?: { $?: string } | string) => (typeof v === "string" ? v : v?.$ ?? "");
+
+/** OpenAIRE: European open-access research graph and institutional repositories (keyless). */
+export const openaire: Adapter = {
+  id: "openaire", label: "OpenAIRE", group: "refs", missing: () => null, minIntervalMs: 350,
+  async search(query, { signal }) {
+    type Oaf = { title?: { $?: string } | { $?: string }[]; description?: { $?: string } | { $?: string }[]; creator?: { $?: string } | { $?: string }[]; dateofacceptance?: { $?: string }; pid?: { "@classid"?: string; $?: string } | { "@classid"?: string; $?: string }[] };
+    type Res = { metadata?: { "oaf:entity"?: { "oaf:result"?: Oaf } } };
+    const j = await getJson<{ response?: { results?: { result?: Res[] } } }>(`https://api.openaire.eu/search/publications?keywords=${enc(query)}&size=3&format=json`, { signal });
+    return one(j.response?.results?.result).map((item): NormalizedResult => {
+      const r = item.metadata?.["oaf:entity"]?.["oaf:result"] ?? {};
+      const title = stripTags(one(r.title).map(textOf).find(Boolean)) || "Untitled";
+      const abs = stripTags(one(r.description).map(textOf).find(Boolean));
+      const doi = doiOf(one(r.pid).find((p) => p["@classid"] === "doi")?.$);
+      return {
+        title, snippet: snip(abs), doi, url: doi ? `https://doi.org/${doi}` : undefined,
+        authors: one(r.creator).map(textOf).filter(Boolean),
+        year: Number(textOf(r.dateofacceptance).slice(0, 4)) || undefined,
+        source: "openaire", text: abs || undefined,
+      };
+    });
+  },
+};
+
+/** BASE: Bielefeld Academic Search Engine (350M+ documents; free after IP approval at base-search.net). */
+export const base: Adapter = {
+  id: "base", label: "BASE (Bielefeld)", group: "refs",
+  missing: () => (config.baseEnabled ? null : "needs free IP approval at base-search.net (enable BASE_ENABLED in Settings)"),
+  minIntervalMs: 500,
+  async search(query, { signal }) {
+    type D = { dctitle?: string; dcdescription?: string; dccreator?: string[]; dcyear?: number; dclink?: string; dcidentifier?: string[] };
+    const j = await getJson<{ response?: { docs?: D[] } }>(`https://api.base-search.net/cgi-bin/BaseHttpSearchInterface.fcgi?func=PerformSearch&query=${enc(`"${query}"`)}&hits=3&format=json`, { signal });
+    return (j.response?.docs ?? []).map((d): NormalizedResult => {
+      const abs = stripTags(d.dcdescription);
+      const doi = doiOf(d.dcidentifier?.find((x) => /10\.\d{4,9}\//.test(x)));
+      return {
+        title: stripTags(d.dctitle) || "Untitled", snippet: snip(abs), doi, url: d.dclink,
+        authors: d.dccreator ?? [], year: d.dcyear, source: "base", text: abs || undefined,
+      };
+    });
+  },
+};

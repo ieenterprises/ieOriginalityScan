@@ -1,4 +1,4 @@
-# SearXNG configuration for OriginCheck (JSON API enabled, internal rate-limiter off).
+# SearXNG configuration for ieOriginalityScan (JSON API enabled, internal rate-limiter off).
 # On Render, SEARXNG_SECRET overrides secret_key automatically at runtime.
 use_default_settings: true
 
@@ -12,3 +12,27 @@ server:
   secret_key: "origincheck-local-dev-searxng-key"
   limiter: false
   image_proxy: false
+
+engines:
+  - name: google
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: duckduckgo
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: mojeek
+    disabled: false
+  - name: qwant
+    disabled: false
+  - name: startpage
+    disabled: false
+  - name: google scholar
+    disabled: false
+  - name: arxiv
+    disabled: false
+  - name: crossref
+    disabled: false
+  - name: wikipedia
+    disabled: false

@@ -18,6 +18,7 @@ beforeAll(async () => {
   vi.stubEnv("GOOGLE_BOOKS_API_KEY", "books-test");
   vi.stubEnv("TAVILY_API_KEY", "tvly-test");
   vi.stubEnv("SEARXNG_URL", "http://localhost:8080");
+  vi.stubEnv("BASE_ENABLED", "on");
   A = await import("./index");
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -33,6 +34,27 @@ const FIX: Record<string, { ok: (url: string) => Response; empty: () => Response
       : json({ query: { pages: [{ title: "Photosynthesis", fullurl: "https://en.wikipedia.org/wiki/Photosynthesis", extract: "Photosynthesis is a process." }] } }),
     empty: () => json({ query: { search: [] } }),
     expect: { title: "Photosynthesis", snippet: "light energy", url: "https://en.wikipedia.org/wiki/Photosynthesis", text: "Photosynthesis is a process." },
+  },
+  wikibooks: {
+    ok: (u) => u.includes("list=search")
+      ? json({ query: { search: [{ title: "PostgreSQL", snippet: "open-source <b>RDBMS</b>" }] } })
+      : json({ query: { pages: [{ title: "PostgreSQL", fullurl: "https://en.wikibooks.org/wiki/PostgreSQL", extract: "PostgreSQL textbook text." }] } }),
+    empty: () => json({ query: { search: [] } }),
+    expect: { title: "PostgreSQL", snippet: "open-source RDBMS", url: "https://en.wikibooks.org/wiki/PostgreSQL", text: "PostgreSQL textbook text." },
+  },
+  wikisource: {
+    ok: (u) => u.includes("list=search")
+      ? json({ query: { search: [{ title: "The Republic", snippet: "Plato <b>dialogue</b>" }] } })
+      : json({ query: { pages: [{ title: "The Republic", fullurl: "https://en.wikisource.org/wiki/The_Republic", extract: "Public domain text." }] } }),
+    empty: () => json({ query: { search: [] } }),
+    expect: { title: "The Republic", snippet: "Plato dialogue", url: "https://en.wikisource.org/wiki/The_Republic", text: "Public domain text." },
+  },
+  wikiversity: {
+    ok: (u) => u.includes("list=search")
+      ? json({ query: { search: [{ title: "Database Systems", snippet: "lecture <b>notes</b>" }] } })
+      : json({ query: { pages: [{ title: "Database Systems", fullurl: "https://en.wikiversity.org/wiki/Database_Systems", extract: "University lecture notes." }] } }),
+    empty: () => json({ query: { search: [] } }),
+    expect: { title: "Database Systems", snippet: "lecture notes", url: "https://en.wikiversity.org/wiki/Database_Systems", text: "University lecture notes." },
   },
   crossref: {
     ok: () => json({ message: { items: [{ DOI: "10.1/x", title: ["A paper"], author: [{ given: "Ada", family: "Lovelace" }], issued: { "date-parts": [[2020, 1]] }, URL: "https://doi.org/10.1/x", abstract: "<jats:p>The abstract.</jats:p>" }] } }),
@@ -103,6 +125,46 @@ const FIX: Record<string, { ok: (url: string) => Response; empty: () => Response
     ok: () => json({ resultList: { result: [{ title: "PMC <i>title</i>", abstractText: "<b>Abs</b> text", doi: "10.5/v", authorString: "Vatkar AJ, Kale S.", pubYear: "2025" }] } }),
     empty: () => json({ resultList: { result: [] } }),
     expect: { title: "PMC title", text: "Abs text", authors: ["Vatkar AJ", "Kale S"], year: 2025, url: "https://doi.org/10.5/v" },
+  },
+  doaj: {
+    ok: () => json({ results: [{ bibjson: { title: "DOAJ <b>Article</b>", abstract: "OA abstract.", year: "2025", author: [{ name: "A. Author" }], identifier: [{ type: "doi", id: "10.8/doaj" }], link: [{ type: "fulltext", url: "https://doaj.org/ft.pdf" }] } }] }),
+    empty: () => json({ results: [] }),
+    expect: { title: "DOAJ Article", doi: "10.8/doaj", text: "OA abstract.", authors: ["A. Author"], year: 2025, oaUrl: "https://doaj.org/ft.pdf" },
+  },
+  eric: {
+    ok: () => json({ response: { docs: [{ id: "EJ123", title: "ERIC Study", author: ["Smith, J."], description: "Education abstract.", publicationdateyear: 2024 }] } }),
+    empty: () => json({ response: { docs: [] } }),
+    expect: { title: "ERIC Study", url: "https://eric.ed.gov/?id=EJ123", authors: ["Smith, J."], year: 2024, text: "Education abstract." },
+  },
+  zenodo: {
+    ok: () => json({ hits: { hits: [{ doi: "10.5281/zenodo.1", links: { self_html: "https://zenodo.org/records/1" }, metadata: { title: "Zenodo Record", description: "<p>Record desc.</p>", publication_date: "2024-03-01", creators: [{ name: "Doe, J." }] } }] } }),
+    empty: () => json({ hits: { hits: [] } }),
+    expect: { title: "Zenodo Record", doi: "10.5281/zenodo.1", url: "https://zenodo.org/records/1", year: 2024, text: "Record desc.", authors: ["Doe, J."] },
+  },
+  plos: {
+    ok: () => json({ response: { docs: [{ id: "10.1371/journal.pone.0001", title_display: "PLOS Paper", abstract: ["Full abstract."], author_display: ["L. Lee"], publication_date: "2023-06-01T00:00:00Z" }] } }),
+    empty: () => json({ response: { docs: [] } }),
+    expect: { title: "PLOS Paper", doi: "10.1371/journal.pone.0001", year: 2023, text: "Full abstract.", authors: ["L. Lee"] },
+  },
+  hal: {
+    ok: () => json({ response: { docs: [{ title_s: ["HAL Thesis"], abstract_s: ["HAL abstract."], uri_s: "https://hal.science/hal-1", authFullName_s: ["M. Dupont"], producedDateY_i: 2022, doiId_s: "10.9/hal", fileMain_s: "https://hal.science/hal-1/document" }] } }),
+    empty: () => json({ response: { docs: [] } }),
+    expect: { title: "HAL Thesis", url: "https://hal.science/hal-1", doi: "10.9/hal", year: 2022, text: "HAL abstract.", oaUrl: "https://hal.science/hal-1/document" },
+  },
+  openaire: {
+    ok: () => json({ response: { results: { result: [{ metadata: { "oaf:entity": { "oaf:result": { title: { $: "OpenAIRE Paper" }, description: { $: "EU repo abstract." }, creator: [{ $: "K. Novak" }], dateofacceptance: { $: "2025-01-15" }, pid: { "@classid": "doi", $: "10.10/oa" } } } } }] } } }),
+    empty: () => json({ response: { results: null } }),
+    expect: { title: "OpenAIRE Paper", doi: "10.10/oa", url: "https://doi.org/10.10/oa", year: 2025, text: "EU repo abstract.", authors: ["K. Novak"] },
+  },
+  base: {
+    ok: () => json({ response: { docs: [{ dctitle: "BASE Thesis", dcdescription: "Thesis summary.", dccreator: ["H. Weber"], dcyear: 2021, dclink: "https://base-search.net/1", dcidentifier: ["10.1234/base"] }] } }),
+    empty: () => json({ response: { docs: [] } }),
+    expect: { title: "BASE Thesis", doi: "10.1234/base", url: "https://base-search.net/1", year: 2021, text: "Thesis summary.", authors: ["H. Weber"] },
+  },
+  archiveorg: {
+    ok: () => json({ response: { docs: [{ identifier: "pg-book-1", title: "Archive Book", creator: "A. Writer", year: "2020", description: "Digitized book description." }] } }),
+    empty: () => json({ response: { docs: [] } }),
+    expect: { title: "Archive Book", url: "https://archive.org/details/pg-book-1", year: 2020, authors: ["A. Writer"], text: "Digitized book description." },
   },
   openlibrary: {
     ok: () => json({ hits: { hits: [{ _id: "computertype|abc", fields: { identifier: ["computertype"], meta_title: ["Computer type"], meta_creator: ["Rogondino, Michael"] }, highlight: { text: ["{{{It  was the best}}} of times"] } }] } }),
@@ -198,7 +260,7 @@ describe("keys and selection", () => {
   it("adds Korean Wikipedia only for Hangul text", () => {
     expect(A.pick(["web"], false).map((a) => a.id)).not.toContain("wikipedia-ko");
     expect(A.pick(["web"], true).map((a) => a.id)).toEqual(expect.arrayContaining(["wikipedia", "wikipedia-ko"]));
-    expect(A.pick(["books"], false).map((a) => a.id)).toEqual(["openlibrary", "googlebooks"]);
+    expect(A.pick(["books"], false).map((a) => a.id)).toEqual(["openlibrary", "archiveorg", "googlebooks"]);
   });
   it("Unpaywall adds open-access links by DOI only", async () => {
     const urls: string[] = [];

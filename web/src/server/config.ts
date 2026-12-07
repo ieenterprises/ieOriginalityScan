@@ -19,6 +19,7 @@ export const config = {
   get jinaKey() { return env("JINA_API_KEY"); },
   get coreKey() { return env("CORE_API_KEY"); },
   get semanticScholarKey() { return env("SEMANTIC_SCHOLAR_API_KEY"); },
+  get baseEnabled() { const v = env("BASE_ENABLED")?.toLowerCase(); return v === "true" || v === "on"; },
   get googleKey() { return env("GOOGLE_API_KEY"); },
   get googleCx() { return env("GOOGLE_CSE_ID"); },
   get googleBooksKey() { return env("GOOGLE_BOOKS_API_KEY") ?? env("GOOGLE_API_KEY"); },

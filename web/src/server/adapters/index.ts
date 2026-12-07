@@ -1,15 +1,17 @@
 import "server-only";
 import { config } from "../config";
 import { getJson } from "../http";
-import { googlebooks, gutendex, openlibrary, poetrydb } from "./books";
-import { arxiv, core, crossref, datacite, europepmc, inspire, openalex, osf, pubmed, semanticScholar } from "./scholarly";
+import { archiveorg, googlebooks, gutendex, openlibrary, poetrydb } from "./books";
+import { arxiv, base, core, crossref, datacite, doaj, eric, europepmc, hal, inspire, openaire, openalex, osf, plos, pubmed, semanticScholar, zenodo } from "./scholarly";
 import type { Adapter, NormalizedResult, SourceId } from "./types";
 import { duckduckgo, jina, searxng, tavily } from "./web";
-import { wikipedia } from "./wikipedia";
+import { wikibooks, wikipedia, wikisource, wikiversity } from "./wikipedia";
 
 export const ADAPTERS: Adapter[] = [
-  wikipedia("en"), wikipedia("ko"), crossref, openalex, semanticScholar, arxiv, core, europepmc, pubmed, datacite, osf, inspire,
-  openlibrary, googlebooks, gutendex, poetrydb, duckduckgo, searxng, tavily, jina,
+  wikipedia("en"), wikipedia("ko"), wikibooks, wikisource, wikiversity,
+  crossref, openalex, semanticScholar, arxiv, core, europepmc, pubmed, datacite, osf, inspire,
+  doaj, eric, zenodo, plos, hal, openaire, base,
+  openlibrary, archiveorg, googlebooks, gutendex, poetrydb, duckduckgo, searxng, tavily, jina,
 ];
 
 export const GROUPS = { refs: "References & DOIs", web: "Search the web", books: "Books (Open Library)", lists: "Free book lists" } as const;

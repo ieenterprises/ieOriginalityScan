@@ -34,6 +34,8 @@ export const ENV_VARS: EnvVar[] = [
     help: "Free academic key. Without a key, Semantic Scholar shares a smaller rate limit." },
   { key: "CORE_API_KEY", group: "Publications", label: "CORE API key (free)", secret: true, link: "https://core.ac.uk/services/api",
     help: "Free. Needed to search CORE's open-access papers: without it CORE refuses requests." },
+  { key: "BASE_ENABLED", group: "Publications", label: "BASE academic search (free IP approval)", kind: "select", options: ["off", "on"], link: "https://www.base-search.net/about/en/about_develop.php",
+    help: "350M+ academic documents. Free, but requires registering your server IP with Bielefeld University before turning on." },
 
   { key: "AI_PROVIDER", group: "Rewrite (AI suggestions — free)", label: "Provider", kind: "select", options: ["ollama", "gateway"],
     help: "ollama (default): a free model on your own computer, text stays here. gateway: a free-model gateway (FreeLLMAPI, OmniRoute, Groq free tier, or Gemini free tier)." },

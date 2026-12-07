@@ -28,6 +28,25 @@ export const openlibrary: Adapter = {
   },
 };
 
+/** Internet Archive: digitized books, texts and historical documents (keyless). */
+export const archiveorg: Adapter = {
+  id: "archiveorg", label: "Internet Archive", group: "books", missing: () => null, minIntervalMs: 300,
+  async search(query, { signal }) {
+    type D = { identifier: string; title?: string; creator?: string | string[]; year?: string | number; description?: string | string[] };
+    const j = await getJson<{ response?: { docs?: D[] } }>(
+      `https://archive.org/advancedsearch.php?q=${enc(`"${query}"`)}&fl[]=identifier,title,creator,year,description&rows=3&output=json`, { signal, timeoutMs: 12_000 });
+    return (j.response?.docs ?? []).map((d): NormalizedResult => {
+      const desc = stripTags(Array.isArray(d.description) ? d.description.join(" ") : d.description);
+      const creators = Array.isArray(d.creator) ? d.creator : d.creator ? [d.creator] : [];
+      return {
+        title: stripTags(d.title) || d.identifier, snippet: desc.slice(0, 300),
+        url: `https://archive.org/details/${enc(d.identifier)}`, authors: creators,
+        year: Number(d.year) || undefined, source: "archiveorg", text: desc || undefined,
+      };
+    });
+  },
+};
+
 /** Google Books: search inside books by exact phrase; the matching snippet is returned. Needs a (free) API key. */
 export const googlebooks: Adapter = {
   id: "googlebooks", label: "Google Books", group: "books", minIntervalMs: 200,

@@ -2,18 +2,17 @@
 # Deploy on Render: Dashboard -> New + -> Blueprint -> Select https://github.com/ieenterprises/ieOriginalityScan
 
 services:
-  # 1. Public ieOriginalityScan Next.js Web Application
+  # 1. Public ieOriginalityScan Next.js Web Application (Docker — avoids Nixpacks)
   - type: web
     name: ieoriginalityscan
-    runtime: node
+    runtime: docker
     plan: starter
-    rootDir: web
-    buildCommand: ONNXRUNTIME_NODE_INSTALL=skip PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci && npm run build
-    startCommand: npx next start -p $PORT
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /api/config
     envVars:
-      - key: NODE_VERSION
-        value: "22"
+      - key: PORT
+        value: "3100"
       - key: AI_PROVIDER
         value: ollama
       # Match OLLAMA_MODEL to your ieoriginalityscan-ollama RAM tier:

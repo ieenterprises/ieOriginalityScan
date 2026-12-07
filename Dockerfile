@@ -7,7 +7,7 @@ ENV ONNXRUNTIME_NODE_INSTALL=skip
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
 COPY web/package.json web/package-lock.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund && npm cache clean --force
 
 COPY web/ ./
 RUN npm run build
